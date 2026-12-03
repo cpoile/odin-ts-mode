@@ -354,6 +354,7 @@ condition immediately updates the face of its branches."
    :override t
    :feature 'type
    `((struct_declaration (identifier) @font-lock-type-face)
+     (struct :anchor [(identifier) (field_identifier)] @font-lock-type-face)
      (type (identifier) @font-lock-type-face)
      (const_declaration (identifier) @font-lock-type-face "::" (bit_set_type))
      (enum_declaration (identifier) @font-lock-type-face)
