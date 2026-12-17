@@ -52,5 +52,16 @@ f :: proc(p: Point) -> int {
     (search-forward "visit")
     (should (eq (get-text-property (1- (point)) 'face) 'font-lock-function-call-face))))
 
+(ert-deftest odin-ts-mode-declaration-navigation ()
+  (with-temp-buffer
+    (insert "package p\nData :: struct { value: int }\nf :: proc(n: int) -> int {\n    x := n + 1\n    return x\n}\n")
+    (odin-ts-mode)
+    (goto-char (point-min))
+    (search-forward "return x")
+    (beginning-of-defun)
+    (should (looking-at "f ::"))
+    (beginning-of-defun)
+    (should (looking-at "Data ::"))))
+
 (provide 'odin-ts-mode-tests)
 ;;; odin-ts-mode-tests.el ends here

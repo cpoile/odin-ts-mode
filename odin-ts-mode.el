@@ -551,14 +551,21 @@ Anchor that line to the case so typing can begin at the body's indent."
   ;; Imenu
   (setq-local treesit-simple-imenu-settings odin-ts-mode--imenu-settings)
 
-  ;; Defun navigation (enables narrow-to-defun, beginning-of-defun, etc.)
-  (setq-local treesit-defun-type-regexp
-              (regexp-opt '("procedure_declaration"
-                            "overloaded_procedure_declaration"
-                            "struct_declaration"
-                            "enum_declaration"
-                            "union_declaration"
-                            "bit_field_declaration")))
+  ;; Keep the same declaration boundaries across Emacs versions.
+  (let ((definitions (rx bos (or "procedure" "overloaded_procedure" "struct"
+                                 "enum" "union" "bit_field")
+                         "_declaration" eos)))
+    (setq-local treesit-defun-type-regexp definitions)
+    (when (boundp 'treesit-thing-settings)
+      (setq-local treesit-thing-settings
+                  `((odin
+                     (defun ,definitions)
+                     (sexp (and named
+                                (not ,(rx bos (or "comment" "block_comment" "block"
+                                                  "tagged_block" "foreign_block") eos))))
+                     (list ,(rx bos (or "parameters" "polymorphic_parameters" "tuple_type"
+                                        "asm_operands") eos))
+                     (sentence ,(rx (or "_statement" "_clause") eos)))))))
 
   ;; Comment
   (c-ts-common-comment-setup)
