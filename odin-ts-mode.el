@@ -483,6 +483,8 @@ Anchor that line to the case so typing can begin at the body's indent."
      ;; began instead of falling back to the error node's column zero.
      ((parent-is "^ERROR$") parent-bol odin-ts-mode-indent-offset)
 
+     ((parent-is "^asm_body$") parent-bol odin-ts-mode-indent-offset)
+     ((parent-is "^asm_operands$") parent-bol odin-ts-mode-indent-offset)
      ((parent-is "^block$") parent-bol odin-ts-mode-indent-offset)
 
      ;; Declarations
@@ -520,11 +522,25 @@ Anchor that line to the case so typing can begin at the body's indent."
      (catch-all parent-bol 0)))
   "Tree-sitter indent rules for `odin-ts-mode`.")
 
+(defun odin-ts-mode--syntax-rules ()
+  "Return extra font lock rules supported by the installed Odin grammar."
+  (let (settings)
+    (dolist (entry '((punctuation (["**" "%%="] @font-lock-punctuation-face))
+                     (keyword ("asm" @font-lock-keyword-face))))
+      (when (ignore-errors (treesit-query-compile 'odin (cdr entry) t))
+        (setq settings
+              (append settings
+                      (treesit-font-lock-rules
+                       :language 'odin :override t :feature (car entry)
+                       (cdr entry))))))
+    settings))
+
 (defun odin-ts-mode-setup ()
   "Setup treesit for `odin-ts-mode`."
 
   ;; Highlighting
-  (setq-local treesit-font-lock-settings odin-ts-mode--font-lock-rules
+  (setq-local treesit-font-lock-settings
+              (append (odin-ts-mode--syntax-rules) odin-ts-mode--font-lock-rules)
               treesit-font-lock-feature-list odin-ts-mode--font-lock-feature-list)
 
   ;; Indentation
