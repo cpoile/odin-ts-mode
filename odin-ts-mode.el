@@ -1,7 +1,7 @@
 ;;; odin-ts-mode.el --- Odin Lang Major Mode for Emacs -*- lexical-binding: t -*-
 
 ;; Author: Sampie159
-;; URL: https://github.com/Sampie159/odin-ts-mode
+;; URL: https://github.com/cpoile/odin-ts-mode
 ;; Keywords: odin languages tree-sitter
 ;; Version 0.1.0
 ;; Package-Requires : ((emacs "29.1"))
@@ -34,8 +34,8 @@
 
 ;; Powered by Emacs >= 29 and tree-sitter this major mode provides
 ;; syntax highlighting, indentation and imenu support for Odin.
-;; odin-ts-mode is built against the tree-sitter grammar locatated at
-;; https://github.com/tree-sitter-grammars/tree-sitter-odin
+;; odin-ts-mode is built against https://github.com/cpoile/tree-sitter-odin
+;; (forked from Sampie159/odin-ts-mode and tree-sitter-grammars/tree-sitter-odin).
 
 ;; Much of the structure of this code is based on the c3-ts-mode located at
 ;; https://github.com/c3lang/c3-ts-mode
