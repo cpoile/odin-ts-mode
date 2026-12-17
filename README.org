@@ -1,80 +1,58 @@
-* This is still a WIP
-Syntax highlighting and indentation still need a bit more testing and fine tuning,
-sometimes when writing some egregious Odin code Emacs will crash? lockup? but most
-of the time it should be fine.
-
 * odin-ts-mode
-A Major mode for Emacs >= 29.1 powered by tree-sitter for editing odin files.
+A tree-sitter major mode for Emacs >= 29.1 providing syntax highlighting,
+indentation, Imenu, and structural navigation for Odin.
 
-** Requirements
-Emacs >= 29.1 compiled with tree-sitter.
+** Grammar
+For full modern Odin syntax (assembly templates, counted =#unroll=,
+=#soa_split=, fixed-capacity dynamic arrays, =**=, ~%%=~, triple-quoted
+strings) and the full test suite, use [[https://github.com/cpoile/tree-sitter-odin][cpoile/tree-sitter-odin]]
+(branch =odin-correctness=). Basic highlighting still falls back gracefully on
+upstream =tree-sitter-grammars/tree-sitter-odin=, but newer syntax and tests
+require the =odin-correctness= branch.
 
-The grammar utilized for this major-mode can be found at https://github.com/tree-sitter-grammars/tree-sitter-odin.
+Requires Emacs >= 29.1 compiled with tree-sitter (ABI 14).
 
-To install it you can add this line to your `treesit-language-source-alist`:
+*** Installing the grammar
+With =treesit-install-language-grammar=:
 #+begin_src elisp
-  (defvar treesit-language-source-alist
-    '(...
-      (odin "https://github.com/tree-sitter-grammars/tree-sitter-odin")
-      ...))
+(add-to-list 'treesit-language-source-alist
+             '(odin "https://github.com/cpoile/tree-sitter-odin" "odin-correctness"))
 #+end_src
-Afterwards run M-x treesit-install-language-grammar RET odin RET.
+Then run =M-x treesit-install-language-grammar RET odin RET=.
 
-** Recent Odin syntax
-
-The =odin-correctness= branch of the companion cpoile/tree-sitter-odin
-fork adds support for recent compiler syntax, including counted =#unroll=,
-fixed-capacity dynamic arrays, assembly templates, triple-quoted strings
-and =#soa_split=. Use the matching local checkout to run the full tests.
-The mode checks whether the installed parser recognizes =asm=, =**= and
-~%%=~ before enabling their extra highlighting rules.
-
-Build the parser as described in the grammar README. Restart Emacs if it
-has already loaded a different version of the library. Run the editor
-checks from this directory.
-
+Or build directly from a local checkout on macOS (for Linux, use
+=-shared -fPIC= and =.so=):
 #+begin_src sh
-  emacs -Q --batch -L . -l odin-ts-mode-tests.el -f ert-run-tests-batch-and-exit
+dest="$HOME/.emacs.d/tree-sitter"
+mkdir -p "$dest"
+cc -O2 -dynamiclib -Isrc src/parser.c src/scanner.c -o "$dest/odin-new.dylib" &&
+  mv "$dest/odin-new.dylib" "$dest/libtree-sitter-odin.dylib"
 #+end_src
-
-On Emacs versions with ~treesit-thing-settings~, structural movement
-recognizes parameters, tuples, assembly operands, statements and clauses.
-Defun movement visits procedures and type definitions and skips local
-variables.
+Restart Emacs after replacing an already-loaded library.
 
 ** Installation
-*** Manual Installation:
-Clone this repo
+With =use-package=:
+#+begin_src elisp
+(use-package odin-ts-mode
+  :ensure (:host github :repo "cpoile/odin-ts-mode")
+  :mode "\\.odin\\'")
+#+end_src
+
+Or manually:
+#+begin_src elisp
+(load-file "/path/to/odin-ts-mode.el")
+#+end_src
+
+** Features
+- Inactive =when= branches with literal boolean conditions are displayed in
+  =font-lock-comment-face= and re-fontify automatically when edited. Set
+  =odin-ts-mode-fontify-inactive-when-blocks= to =nil= to disable.
+- Defun, sexp, list, and sentence structural navigation via
+  =treesit-thing-settings= on Emacs 30+.
+- Imenu for procedures (with signatures), structs, unions, enums, and bit fields.
+
+** Testing
+Run the ERT suite with the compiled parser installed:
 #+begin_src sh
-  git clone https://github.com/Sampie159/odin-ts-mode.git
+emacs -Q --batch -L . -l odin-ts-mode-tests.el -f ert-run-tests-batch-and-exit
 #+end_src
-and add this to your init.el file:
-#+begin_src elisp
-  (load-file "/path/to/odin-ts-mode.el")
-#+end_src
-*** use-package
-You can also use use-package to install this package, simply add this to your init.el file (you can skip the usage step below with this):
-#+begin_src elisp
-  (use-package odin-ts-mode
-    :ensure (:host github :repo "Sampie159/odin-ts-mode")
-    :mode "\\.odin\\'")
-#+end_src
-
-** Usage
-Add this to your configuration:
-#+begin_src elisp
-  (add-to-list 'auto-mode-alist '("\\.odin\\'" . odin-ts-mode))
-#+end_src
-
-Branches that can be proven inactive from literal boolean expressions in
-=when= statements are displayed using =font-lock-comment-face=.  Set
-=odin-ts-mode-fontify-inactive-when-blocks= to =nil= to disable this.
-
-** TODO Roadmap? [2/3]
-- [-] Syntax Highlighting [1/2]
-  - [X] Get something working
-  - [ ] Make things prettier
-- [X] Indentation [2/2]
-  - [X] Get something working
-  - [X] Make sure everything is good
-- [X] Imenu
