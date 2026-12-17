@@ -13,6 +13,15 @@
       (indent-according-to-mode)
       (should (= (current-indentation) 8)))))
 
+(ert-deftest odin-ts-mode-struct-literal-type ()
+  (with-temp-buffer
+    (insert "package p\nf :: proc() { a := Point{x = 1} }")
+    (odin-ts-mode)
+    (font-lock-ensure)
+    (goto-char (point-min))
+    (search-forward "Point")
+    (should (eq (get-text-property (1- (point)) 'face) 'font-lock-type-face))))
+
 (ert-deftest odin-ts-mode-new-syntax ()
   (with-temp-buffer
     (insert "package p
