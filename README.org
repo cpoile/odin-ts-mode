@@ -20,6 +20,28 @@ To install it you can add this line to your `treesit-language-source-alist`:
 #+end_src
 Afterwards run M-x treesit-install-language-grammar RET odin RET.
 
+** Recent Odin syntax
+
+The =odin-correctness= branch of the companion cpoile/tree-sitter-odin
+fork adds support for recent compiler syntax, including counted =#unroll=,
+fixed-capacity dynamic arrays, assembly templates, triple-quoted strings
+and =#soa_split=. Use the matching local checkout to run the full tests.
+The mode checks whether the installed parser recognizes =asm=, =**= and
+~%%=~ before enabling their extra highlighting rules.
+
+Build the parser as described in the grammar README. Restart Emacs if it
+has already loaded a different version of the library. Run the editor
+checks from this directory.
+
+#+begin_src sh
+  emacs -Q --batch -L . -l odin-ts-mode-tests.el -f ert-run-tests-batch-and-exit
+#+end_src
+
+On Emacs versions with ~treesit-thing-settings~, structural movement
+recognizes parameters, tuples, assembly operands, statements and clauses.
+Defun movement visits procedures and type definitions and skips local
+variables.
+
 ** Installation
 *** Manual Installation:
 Clone this repo
