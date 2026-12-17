@@ -5,10 +5,10 @@ indentation, Imenu, and structural navigation for Odin.
 ** Grammar
 For full modern Odin syntax (assembly templates, counted =#unroll=,
 =#soa_split=, fixed-capacity dynamic arrays, =**=, ~%%=~, triple-quoted
-strings) and the full test suite, use [[https://github.com/cpoile/tree-sitter-odin][cpoile/tree-sitter-odin]]
-(branch =odin-correctness=). Basic highlighting still falls back gracefully on
-upstream =tree-sitter-grammars/tree-sitter-odin=, but newer syntax and tests
-require the =odin-correctness= branch.
+strings) and the full test suite, use [[https://github.com/cpoile/tree-sitter-odin][cpoile/tree-sitter-odin]].
+Basic highlighting still falls back gracefully on upstream
+=tree-sitter-grammars/tree-sitter-odin=, but newer syntax and tests require
+the =cpoile/tree-sitter-odin= fork.
 
 Requires Emacs >= 29.1 compiled with tree-sitter (ABI 14).
 
@@ -16,7 +16,7 @@ Requires Emacs >= 29.1 compiled with tree-sitter (ABI 14).
 With =treesit-install-language-grammar=:
 #+begin_src elisp
 (add-to-list 'treesit-language-source-alist
-             '(odin "https://github.com/cpoile/tree-sitter-odin" "odin-correctness"))
+             '(odin "https://github.com/cpoile/tree-sitter-odin"))
 #+end_src
 Then run =M-x treesit-install-language-grammar RET odin RET=.
 
