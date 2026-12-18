@@ -20,13 +20,12 @@ With =treesit-install-language-grammar=:
 #+end_src
 Then run =M-x treesit-install-language-grammar RET odin RET=.
 
-Or build directly from a local checkout on macOS (for Linux, use
-=-shared -fPIC= and =.so=):
+Or build directly from a cloned =tree-sitter-odin= checkout on macOS (for Linux,
+use =-shared -fPIC= and =.so=):
 #+begin_src sh
 dest="$HOME/.emacs.d/tree-sitter"
 mkdir -p "$dest"
-cc -O2 -dynamiclib -Isrc src/parser.c src/scanner.c -o "$dest/odin-new.dylib" &&
-  mv "$dest/odin-new.dylib" "$dest/libtree-sitter-odin.dylib"
+cc -O2 -dynamiclib -Isrc src/parser.c src/scanner.c -o "$dest/libtree-sitter-odin.dylib"
 #+end_src
 Restart Emacs after replacing an already-loaded library.
 
