@@ -3,6 +3,22 @@
 (require 'ert)
 (require 'odin-ts-mode)
 
+(ert-deftest odin-ts-mode-declaration-names ()
+  (with-temp-buffer
+    (insert "package p\nimport fmt \"core:fmt\"\n"
+            "S :: struct { a, b: int, }\nE :: enum { A, B = other, }\n"
+            "K :: other\nU :: union { S, E, }\nG :: proc{f, g}\n"
+            "f :: proc(x, y: int, z := K) -> (r: int) { "
+            "d, e := g(x); t: int = y; d = y; for v, i in items { g(i) }; "
+            "switch n in v { case int: }; return d }")
+    (odin-ts-mode)
+    (let ((root (treesit-buffer-root-node)))
+      (should-not (treesit-node-check root 'has-error))
+      (should (equal (mapcar (lambda (n) (treesit-node-text n t))
+                             (seq-filter #'odin-ts-mode-declaration-name-p
+                                         (treesit-query-capture root '((identifier) @id) nil nil t)))
+                     '("fmt" "S" "a" "b" "E" "A" "B" "K" "U" "G" "f" "x" "y" "z" "r" "d" "e" "t" "v" "i" "n"))))))
+
 (ert-deftest odin-ts-mode-empty-case ()
   (with-temp-buffer
     (insert "package p\nf :: proc() {\n    switch x {\n    case 1:\n\n    }\n}\n")

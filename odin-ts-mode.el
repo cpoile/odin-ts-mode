@@ -396,6 +396,51 @@ condition immediately updates the face of its branches."
     (operator punctuation variable namespace property special-keyword))
   "Feature list used by `odin-ts-mode`.")
 
+(defun odin-ts-mode--following-token (node)
+  "Return the next token after NODE, ignoring comments."
+  (while (and (setq node (treesit-node-next-sibling node))
+              (treesit-node-check node 'extra)))
+  (and node (treesit-node-type node)))
+
+(defun odin-ts-mode-declaration-name-p (node)
+  "Return non-nil when NODE introduces a name in Odin.
+The grammar leaves declaration names unlabelled.  Inspect direct
+siblings only, so a nested expression cannot supply the operator."
+  (when (and (equal (treesit-node-type node) "identifier")
+             (not (equal (treesit-node-text node t) "_")))
+    (let* ((parent (treesit-node-parent node))
+           (kind (treesit-node-type parent)))
+      (pcase kind
+        ("in_expression"
+         (and (equal (treesit-node-type (treesit-node-parent parent)) "switch_statement")
+              (equal (odin-ts-mode--following-token node) "in")))
+        ("import_declaration" (equal (treesit-node-field-name node) "alias"))
+        ((or "enum_declaration" "enum_type")
+         (let ((prev (treesit-node-prev-sibling node)))
+           (while (and prev (treesit-node-check prev 'extra))
+             (setq prev (treesit-node-prev-sibling prev)))
+           (or (equal (odin-ts-mode--following-token node) "::")
+               (and prev (member (treesit-node-type prev) '("{" ","))))))
+        ((or "bit_field_declaration" "bit_field_type")
+         (member (odin-ts-mode--following-token node) '("::" ":")))
+        ((or "procedure_declaration" "overloaded_procedure_declaration"
+             "struct_declaration" "union_declaration")
+         (equal (odin-ts-mode--following-token node) "::"))
+        ((or "assignment_statement" "variable_declaration" "var_declaration"
+             "const_declaration" "const_type_declaration" "field" "parameter"
+             "default_parameter" "polymorphic_parameters" "for_statement"
+             "named_type" "label_statement")
+         ;; In a, b := c, d only the first two identifiers have a
+         ;; declaration operator ahead of them in the same list.
+         (while (and (setq node (treesit-node-next-sibling node))
+                     (or (treesit-node-check node 'extra)
+                         (member (treesit-node-type node)
+                                 '("," "identifier" "$" "using" "tag")))))
+         (and node
+              (if (equal kind "for_statement")
+                  (equal (treesit-node-type node) "in")
+                (member (treesit-node-type node) '(":" ":=" "::")))))))))
+
 (defun odin-ts-mode--defun-name (node)
   "Return the defun name of NODE.
 Return nil if there is no name or if NODE is not a defun node."
