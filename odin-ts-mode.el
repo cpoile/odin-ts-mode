@@ -396,9 +396,10 @@ condition immediately updates the face of its branches."
     (operator punctuation variable namespace property special-keyword))
   "Feature list used by `odin-ts-mode`.")
 
-(defun odin-ts-mode--following-token (node)
-  "Return the next token after NODE, ignoring comments."
-  (while (and (setq node (treesit-node-next-sibling node))
+(defun odin-ts-mode--adjacent-token (node &optional backward)
+  "Return the next token after NODE, or previous if BACKWARD, ignoring comments."
+  (while (and (setq node (if backward (treesit-node-prev-sibling node)
+                           (treesit-node-next-sibling node)))
               (treesit-node-check node 'extra)))
   (and node (treesit-node-type node)))
 
@@ -411,21 +412,26 @@ siblings only, so a nested expression cannot supply the operator."
     (let* ((parent (treesit-node-parent node))
            (kind (treesit-node-type parent)))
       (pcase kind
+        ("type"
+         ;; A polymorphic parameter type such as x: $T introduces T.
+         (and (equal (treesit-node-type (treesit-node-parent parent)) "constant_type")
+              (treesit-parent-until parent (rx bos "parameter" eos))))
         ("in_expression"
          (and (equal (treesit-node-type (treesit-node-parent parent)) "switch_statement")
-              (equal (odin-ts-mode--following-token node) "in")))
+              (equal (odin-ts-mode--adjacent-token node) "in")))
         ("import_declaration" (equal (treesit-node-field-name node) "alias"))
         ((or "enum_declaration" "enum_type")
-         (let ((prev (treesit-node-prev-sibling node)))
-           (while (and prev (treesit-node-check prev 'extra))
-             (setq prev (treesit-node-prev-sibling prev)))
-           (or (equal (odin-ts-mode--following-token node) "::")
-               (and prev (member (treesit-node-type prev) '("{" ","))))))
+         (or (equal (odin-ts-mode--adjacent-token node) "::")
+             (member (odin-ts-mode--adjacent-token node t) '("{" ","))))
+        ((guard (and (equal kind "polymorphic_parameters")
+                     (member (odin-ts-mode--adjacent-token node t) '("=" ":="))))
+         ;; The next comma can start another parameter after this default.
+         nil)
         ((or "bit_field_declaration" "bit_field_type")
-         (member (odin-ts-mode--following-token node) '("::" ":")))
+         (member (odin-ts-mode--adjacent-token node) '("::" ":")))
         ((or "procedure_declaration" "overloaded_procedure_declaration"
              "struct_declaration" "union_declaration")
-         (equal (odin-ts-mode--following-token node) "::"))
+         (equal (odin-ts-mode--adjacent-token node) "::"))
         ((or "assignment_statement" "variable_declaration" "var_declaration"
              "const_declaration" "const_type_declaration" "field" "parameter"
              "default_parameter" "polymorphic_parameters" "for_statement"

@@ -88,5 +88,30 @@ f :: proc(p: Point) -> int {
     (beginning-of-defun)
     (should (looking-at "Data ::"))))
 
+(ert-deftest odin-ts-mode-polymorphic-declarations-and-defaults ()
+  (with-temp-buffer
+    (insert "package p\n"
+            "Box :: struct($T: typeid, N: int = Default, M: int = 2) { a: [N]T, }\n"
+            "f :: proc(x: $Elem, y: Elem) -> Elem { return y }")
+    (odin-ts-mode)
+    (let ((root (treesit-buffer-root-node)))
+      (should-not (treesit-node-check root 'has-error))
+      (should (equal (mapcar (lambda (n) (treesit-node-text n t))
+                             (seq-filter #'odin-ts-mode-declaration-name-p
+                                         (treesit-query-capture root '((identifier) @id) nil nil t)))
+                     '("Box" "T" "N" "M" "a" "f" "x" "Elem" "y"))))))
+
+(ert-deftest odin-ts-mode-assignments-with-comments-and-discard ()
+  (with-temp-buffer
+    (insert "package p\nf :: proc() { a /* name */, _ := pair(); a, b = b, a; "
+            "for val, idx in items { print(val, idx) } }")
+    (odin-ts-mode)
+    (let ((root (treesit-buffer-root-node)))
+      (should-not (treesit-node-check root 'has-error))
+      (should (equal (mapcar (lambda (n) (treesit-node-text n t))
+                             (seq-filter #'odin-ts-mode-declaration-name-p
+                                         (treesit-query-capture root '((identifier) @id) nil nil t)))
+                     '("f" "a" "val" "idx"))))))
+
 (provide 'odin-ts-mode-tests)
 ;;; odin-ts-mode-tests.el ends here
